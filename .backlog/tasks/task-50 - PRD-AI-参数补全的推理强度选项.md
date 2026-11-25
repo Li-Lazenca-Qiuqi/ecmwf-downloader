@@ -1,17 +1,18 @@
 ---
 id: TASK-50
 title: PRD AI 参数补全的推理强度选项
-status: 待验收
+status: Done
 assignee:
   - '@Codex'
 created_date: '2026-11-16T07:14:00Z'
-updated_date: '2026-11-17T01:36:00Z'
+updated_date: '2026-11-25T14:22:00Z'
 labels: []
 dependencies: []
 references:
-  - DRAFT-8
+  - '0896062'
 documentation:
   - doc-1
+ordinal: 48000
 ---
 
 ## Description
@@ -58,6 +59,8 @@ documentation:
 验收调整。AI 服务首行并排显示服务地址、模型名称和 Reasoning Effort，API Key 与连接测试在下一行。Reasoning Effort 的标题和档位均改为英文。生产构建通过，运行实例已返回本次资源。
 
 保存配置成功后复用右下角提示卡片，约 3.5 秒自动消失。已验证模拟保存成功与失败。奶茶鼠于 2026-11-17 确认 TASK-50 验收通过。
+
+AI 推理强度需求草稿曾使用 DRAFT-8 编号。当前 DRAFT-8 用于 Windows Electron 桌面应用，AI 推理强度的实现见提交 0896062。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
