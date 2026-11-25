@@ -68,11 +68,11 @@ CDS 提交页禁用繁忙账号，创建时复核。
 
 先读当前 AGENTS、产品、相关任务、Git 历史和工作区，保护无关修改。用 uv 管理 Python、npm 管理前端。按改动做相关功能检查和必要构建，不自动跑无关全量测试或主动视觉验收。真实与模拟证据分开；不冒称全部数据集、科学文件内容、真实远端取消或 Windows 原生已验收。
 
-Backlog 在 WSL 仓库根目录仅用 CLI，先检查 .backlog/config.yml；保留 Git、auto_commit:false、待验收，不重新 init、不用 MCP 或直接编辑 Markdown。基线 Backlog.md 1.55.2，无项目内 CLI 可用 npx --yes --package backlog.md@1.55.2 backlog，缓存后可 offline。
+Backlog 在 Windows 原生仓库根目录用 PowerShell 7 执行 CLI，先检查 .backlog/config.yml；保留 Git、auto_commit:false、待验收，不重新 init、不用 MCP 或直接编辑 Markdown。基线 Backlog.md 1.55.2，无项目内 CLI 可用 npx --yes --package backlog.md@1.55.2 backlog，缓存后可 offline。
 
 新需求先形成 Draft PRD，经用户确认后登记任务，实现前记录计划。验证后最多待验收，不代勾验收、不设 Done。取消旧需求须记录原因，不伪装完成；过时任务可 CLI 归档，删除依用户规则列清单确认。
 
-启动 Dashboard 先查 Windows/WSL 两侧端口，复用同项目服务，否则选空闲端口，以 backlog browser --port <port> --non-interactive --no-open 启动，核实项目/地址后 open_in_codex，保留其他服务。
+启动 Dashboard 先查 Windows 本机端口，复用同项目服务，否则选空闲端口，以 backlog browser --port <port> --non-interactive --no-open 启动，核实项目/地址后 open_in_codex，保留其他服务。
 
 无 LAST_RUN/TODO/Roadmap 或迁移快照，不新建重复历史汇总；清理本轮临时脚本及可再生成缓存，保留运行资产、有效要求、验收证据和用户数据。版本、提交、Tag、发布分别要明确授权，CHANGELOG 只在更新版本时修改。
 
