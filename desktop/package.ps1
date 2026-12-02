@@ -1,3 +1,5 @@
+param([string] $OutputDirectory = (Join-Path $PSScriptRoot 'dist'))
+
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
@@ -11,6 +13,8 @@ $build = Join-Path $PSScriptRoot 'build'
 $web = Join-Path $build 'web'
 $backend = Join-Path $build 'backend'
 $entry = Join-Path $PSScriptRoot 'backend.py'
+$output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
+$version = (Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'package.json') | ConvertFrom-Json).version
 
 npm --prefix $frontend ci --no-audit --no-fund
 npm --prefix $frontend run build -- --outDir $web
@@ -26,7 +30,19 @@ uv run --project $project --locked --python 3.12 --extra ai --with 'pyinstaller=
 
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    & '.\node_modules\.bin\electron-builder.cmd' --win nsis --x64
+    & '.\node_modules\.bin\electron-builder.cmd' --win nsis --x64 "--config.directories.output=$output"
 } finally {
     Pop-Location
+}
+
+# 安装程序封包后再写入免安装标记，两种应用使用同一套程序文件。
+$portable = Join-Path $output 'win-unpacked'
+[IO.File]::WriteAllBytes((Join-Path $portable 'resources/portable-update'), [byte[]]::new(0))
+$archive = Join-Path $output "ECMWF-Downloader-Portable-$version-x64.zip"
+$temporary = "$archive.part"
+try {
+    [IO.Compression.ZipFile]::CreateFromDirectory($portable, $temporary)
+    [IO.File]::Move($temporary, $archive, $true)
+} finally {
+    if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) }
 }

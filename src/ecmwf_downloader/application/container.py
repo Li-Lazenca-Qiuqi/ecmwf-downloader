@@ -63,8 +63,8 @@ class AppContainer:
 
     def update_settings(self, values: dict[str, Any], *, ai_key: str | None = None) -> AppSettings:
         """先验证完整配置，保存成功后才更新进程内设置。"""
-        if set(values) - {"requests", "ai", "network_proxy"}:
-            raise SettingsError("只能修改 requests、ai 或 network_proxy 非敏感设置")
+        if set(values) - {"requests", "ai", "network_proxy", "desktop"}:
+            raise SettingsError("只能修改 requests、ai、network_proxy 或 desktop 非敏感设置")
         if any(not isinstance(section, dict) for section in values.values()):
             raise SettingsError("设置分组必须是对象")
         if "ai" in values:

@@ -198,6 +198,7 @@ def configured_container(tmp_path):
     {"requests": {"synthetic-token-as-field": "synthetic-key-as-value"}},
     {"ai": {"base_url": "https://user:synthetic-key-as-value@example.invalid/v1"}},
     {"ai": {"timeout": "synthetic-key-as-value"}},
+    {"desktop": {"auto_update": "true"}},
 ])
 def test_invalid_patch_keeps_settings_and_next_start(configured_container, patch, caplog):
     container = configured_container
@@ -269,6 +270,19 @@ def test_api_updates_running_scheduler_and_cli_settings_load_at_restart(configur
         assert response.json()["requests"]["max_workers"] == 2
     reloaded = load_settings(container.config_path.parent)
     assert reloaded.requests.max_workers == 3 and reloaded.requests.poll_interval == 9
+
+
+def test_desktop_auto_update_preference_uses_shared_app_config(configured_container):
+    container = configured_container
+    container.secrets.update_ai({"api_key": "fixture-only"})
+    credentials = container.secrets.path.read_bytes()
+    with TestClient(create_app(container, with_worker=False)) as client:
+        assert client.get("/api/v1/settings").json()["desktop"] == {"auto_update": False}
+        for enabled in (True, False):
+            response = client.patch("/api/v1/settings", json={"values": {"desktop": {"auto_update": enabled}}})
+            assert response.json()["desktop"] == {"auto_update": enabled}
+            assert load_settings(container.config_path.parent).desktop.auto_update is enabled
+    assert container.secrets.path.read_bytes() == credentials
 
 
 def test_concurrent_settings_saves_merge_latest_file(configured_container):

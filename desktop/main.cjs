@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, session } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, session, shell } = require('electron')
 const { spawn } = require('node:child_process')
 const { once } = require('node:events')
 const { statSync } = require('node:fs')
@@ -6,6 +6,7 @@ const { mkdir, readFile, writeFile } = require('node:fs/promises')
 const path = require('node:path')
 const readline = require('node:readline')
 const { setTimeout: delay } = require('node:timers/promises')
+const { createUpdater, startupUpdate, updateCache } = require('./updater.cjs')
 
 const STARTUP_TIMEOUT_MS = 30_000
 
@@ -13,6 +14,7 @@ let window
 let backend
 let backendClosed
 let stopping = false
+let updater
 
 const profile = process.env.ECMWF_DESKTOP_USER_DATA
 if (profile) app.setPath('userData', path.resolve(profile))
@@ -112,16 +114,54 @@ async function openWindow() {
   }
   if (stopping) return
 
+  const updatesAvailable = app.isPackaged && process.platform === 'win32' && process.arch === 'x64'
+  const cache = updatesAvailable ? updateCache(app.getPath('userData'), process.execPath, workspace) : undefined
+  const update = cache ? await startupUpdate(cache, app.getVersion()) : {}
+  if (update.busy) {
+    app.quit()
+    return
+  }
   backend = startBackend(workspace)
   backendClosed = new Promise(resolve => backend.once('close', resolve))
   backend.on('error', () => {})
   backend.stdin.on('error', () => {})
   backend.stderr.resume()
+  await update.recordBackend?.(backend.pid)
 
   const origin = await waitForOrigin(backend, backendClosed)
   if (stopping) return
   await session.defaultSession.setProxy({ mode: 'direct' })
   if (stopping) return
+
+  if (updatesAvailable) {
+    updater = createUpdater({
+      version: app.getVersion(), workspace, executable: process.execPath, resources: process.resourcesPath,
+      cache, origin, session: session.fromPartition('ecmwf-updates'),
+      backendPid: backend.pid, quit: () => app.quit(),
+      onChange: value => {
+        if (window && !window.isDestroyed()) window.webContents.send('update:changed', value)
+      },
+    })
+    if (await updater.initialize() || stopping) return
+    const commands = {
+      state: updater.snapshot,
+      check: () => updater.check(),
+      download: () => updater.download(),
+      apply: updater.apply,
+      automatic: updater.setAutomatic,
+      notes: () => {
+        const url = updater.notes()
+        if (url) return shell.openExternal(url)
+      },
+    }
+    for (const [command, handler] of Object.entries(commands)) {
+      ipcMain.handle(`update:${command}`, (event, value) => {
+        if (event.sender !== window?.webContents || event.senderFrame !== event.sender.mainFrame ||
+            new URL(event.senderFrame.url).origin !== origin) throw new Error('更新命令只能从本地桌面窗口使用。')
+        return handler(value)
+      })
+    }
+  }
 
   window = new BrowserWindow({
     width: 1280,
@@ -132,6 +172,7 @@ async function openWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      ...(updater ? { preload: path.join(__dirname, 'update-preload.cjs') } : {}),
     },
   })
   const restrictNavigation = event => {
@@ -141,8 +182,23 @@ async function openWindow() {
   window.webContents.on('will-redirect', restrictNavigation)
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   await window.loadURL(origin)
+  if (update.ready) {
+    const deadline = Date.now() + 10_000
+    while (!stopping && !window.isDestroyed()) {
+      const mounted = await window.webContents.executeJavaScript(
+        "Boolean(document.querySelector('#root .app-header nav a'))",
+      )
+      if (mounted) {
+        await update.ready()
+        break
+      }
+      if (Date.now() >= deadline) throw new Error('新版管理台未能完成加载。')
+      await delay(100)
+    }
+  }
   if (stopping || window.isDestroyed()) return
   window.show()
+  updater?.start()
 
   backendClosed.then(() => {
     if (stopping) return
@@ -168,6 +224,7 @@ if (!app.requestSingleInstanceLock()) {
     event.preventDefault()
     if (stopping) return
     stopping = true
+    updater?.stop()
     if (window && !window.isDestroyed()) window.destroy()
     backend.stdin.end()
     backendClosed.then(() => {
@@ -178,7 +235,9 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(openWindow).catch(error => {
     if (stopping) return
     const detail = error.name === 'AbortError' ? '等待本地服务启动超时。' : error.message
-    dialog.showErrorBox('ECMWF Downloader', `${detail}\n请检查工作区目录并重新打开应用。`)
+    if (!process.env.ECMWF_DESKTOP_UPDATE_ATTEMPT) {
+      dialog.showErrorBox('ECMWF Downloader', `${detail}\n请检查工作区目录并重新打开应用。`)
+    }
     app.quit()
   })
 }

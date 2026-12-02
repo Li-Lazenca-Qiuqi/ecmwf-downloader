@@ -146,6 +146,11 @@ class NetworkProxySettings(BaseModel):
         return self
 
 
+class DesktopSettings(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    auto_update: bool = False
+
+
 class AppSettings(BaseModel):
     """Non-secret settings persisted in ``config/app.yaml``."""
 
@@ -154,6 +159,7 @@ class AppSettings(BaseModel):
     requests: RequestSettings = Field(default_factory=RequestSettings)
     ai: Dict[str, Any] = Field(default_factory=dict)
     network_proxy: NetworkProxySettings = Field(default_factory=NetworkProxySettings)
+    desktop: DesktopSettings = Field(default_factory=DesktopSettings)
 
     @field_validator("database_path", "config_dir", mode="before")
     @classmethod
@@ -172,6 +178,7 @@ class AppSettings(BaseModel):
 DEFAULT_APP_CONFIG: dict[str, Any] = {
     "database_path": "data/ecmwf.sqlite3",
     "config_dir": "config",
+    "desktop": {"auto_update": False},
     "requests": {
         "max_workers": 4,
         "max_retries": 3,
@@ -219,6 +226,8 @@ def validate_app_config(data: dict[str, Any]) -> AppSettings:
     try:
         return AppSettings.model_validate(data).resolve_relative_paths()
     except ValidationError as error:
+        if any(item['loc'][0:1] == ('desktop',) for item in error.errors(include_input=False)):
+            raise SettingsError('桌面自动更新设置必须是布尔值。') from None
         if any(item['loc'][0:1] == ('network_proxy',) for item in error.errors(include_input=False)):
             raise SettingsError('网络代理配置无效。手动模式需要无凭据的 HTTP(S) 代理地址。') from None
         raise SettingsError("应用配置无效，请检查路径或请求调度参数的类型与范围。") from None

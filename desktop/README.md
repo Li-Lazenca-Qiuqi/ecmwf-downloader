@@ -8,7 +8,11 @@ npm ci
 npm run package
 ```
 
-安装包和免安装应用目录位于 `desktop/dist/`。双击应用目录中的 **ECMWF Downloader.exe** 可以直接打开。也可使用安装程序为当前用户安装，再从开始菜单启动。两种形式均自带 Electron 管理台和 Python 后端。
+安装包、免安装 ZIP 和解压后的免安装应用目录位于 `desktop/dist/`。双击应用目录中的 **ECMWF Downloader.exe** 可以直接打开。也可使用安装程序为当前用户安装，再从开始菜单启动。两种形式均自带 Electron 管理台和 Python 后端。
+
+在桌面版的「设置 → 应用更新」可以检查正式版本、下载并重启更新。自动更新默认关闭，开启后下载在后台完成，下次启动确认发布仍然有效后应用。暂时断网时会保留已校验的包，可在设置中手动应用。免安装应用目录只存放随包提供的文件，工作区和配置、数据库应放在目录外。
+
+发布正式版本时，把同版本的 `ECMWF-Downloader-Setup-<version>-x64.exe` 和 `ECMWF-Downloader-Portable-<version>-x64.zip` 附加到 GitHub Release。客户端会校验 GitHub 提供的 SHA-256 和文件大小。当前已使用的旧程序需要先替换为带有「应用更新」的构建。
 
 项目内的桌面应用自动使用项目根目录，和从该目录启动的 CLI、Web 一样读取 `config/app.yaml`、所配置的凭据目录和 SQLite。应用放在其他位置时，首次启动选择工作区，之后会记住所选目录。可用 `ECMWF_WORKSPACE_DIR` 指定已经存在的工作区目录。
 

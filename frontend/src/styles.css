@@ -181,6 +181,11 @@ fieldset > label + label { margin-top: 20px; }
 .account-editor { width: min(480px, 100%); max-height: calc(100dvh - 48px); border-radius: 12px; padding: 24px; overflow-y: auto; box-shadow: 0 16px 48px #15243d26; }
 .account-editor form { margin-top: 24px; }
 .settings-requests { padding: 22px; }
+.desktop-updates { padding: 22px; margin-top: 16px; }
+.desktop-updates > .notice { margin-inline: 0; }
+.desktop-update-option, .desktop-update-actions, .desktop-update-progress { display: flex; align-items: center; gap: 10px; }
+.desktop-update-actions { flex-wrap: wrap; margin-top: 16px; }
+.desktop-update-progress progress { width: min(320px, 100%); }
 .network-proxy-settings { margin-bottom: 16px; }
 .network-proxy-fields { display: grid; gap: 12px; margin-top: 16px; }
 .settings-request-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }

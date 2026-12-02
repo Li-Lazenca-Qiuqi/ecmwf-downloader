@@ -5,6 +5,7 @@ import { api, type AIConfigInput, type NetworkProxyConfig, type SettingsUpdate }
 import { ErrorNotice, Loading } from '../components'
 import SuccessToast, { useSuccessToast } from '../SuccessToast'
 import AIServiceSettings from '../features/settings/AIServiceSettings'
+import DesktopUpdateSettings from '../features/settings/DesktopUpdateSettings'
 import NetworkProxySettings from '../features/settings/NetworkProxySettings'
 
 export default function SettingsPage() {
@@ -14,10 +15,12 @@ export default function SettingsPage() {
     queryFn: ({ signal }) => api.settingsAIKey(signal),
     gcTime: 0, retry: false,
   })
+  const updates = window.ecmwfDesktopUpdates
   return <section className="page settings-page">
     {(query.isPending || key.isPending) && <Loading />}
     <ErrorNotice error={query.error || key.error} />
     {query.data && key.data && <SettingsForm current={query.data} savedAIKey={key.data.api_key} />}
+    {updates && <DesktopUpdateSettings bridge={updates} />}
   </section>
 }
 
