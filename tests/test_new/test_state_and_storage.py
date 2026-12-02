@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -24,7 +25,9 @@ def test_task_transitions_write_events_and_illegal_completion_rejected(container
 def test_secrets_are_masked_from_account_listing(container):
     container.accounts.add(email='test@example.invalid',key='secret',url='https://example.invalid')
     assert all('key' not in account.model_dump() for account in container.accounts.list())
-    assert (container.settings.config_dir/'secrets.yaml').stat().st_mode&0o777==0o600
+    mode = (container.settings.config_dir / 'secrets.yaml').stat().st_mode
+    if os.name == 'posix':
+        assert mode & 0o777 == 0o600
 
 def test_stale_submit_becomes_unknown_and_known_id_resumes(container):
     repo=container.tasks_repository
