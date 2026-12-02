@@ -302,7 +302,7 @@ wheels = [
 
 [[package]]
 name = "ecmwf-downloader"
-version = "1.0.0"
+version = "1.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "ecmwf-datastores-client" },
