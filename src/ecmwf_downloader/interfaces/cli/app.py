@@ -89,7 +89,8 @@ def web(
     container = _ctx_container(ctx)
     if host not in {"127.0.0.1", "localhost", "::1"}:
         raise typer.BadParameter("首版 Web 只允许监听本机回环地址")
-    uvicorn.run(create_app(container, with_worker=not no_worker), host=host, port=port, reload=reload)
+    web_app = create_app(container, with_worker=not no_worker, retry_worker_start=True)
+    uvicorn.run(web_app, host=host, port=port, reload=reload)
 
 
 @app.command()

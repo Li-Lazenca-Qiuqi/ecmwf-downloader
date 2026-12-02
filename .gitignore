@@ -145,6 +145,7 @@ downloads/
 output/
 frontend/node_modules/
 frontend/dist/
+desktop/node_modules/
 *.nc
 *.grib
 *.grb

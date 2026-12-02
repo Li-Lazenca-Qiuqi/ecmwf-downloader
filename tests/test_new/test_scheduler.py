@@ -2,12 +2,14 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 import pytest
+from fastapi.testclient import TestClient
 from ecmwf_downloader.application.container import AppContainer
 from ecmwf_downloader.application.worker import RequestScheduler
 from ecmwf_downloader.config import AppSettings, RequestSettings
 from ecmwf_downloader.domain.models import TaskStatus
 from ecmwf_downloader.infrastructure.cds import CDSProvider
-from ecmwf_downloader.infrastructure.db import TaskRow
+from ecmwf_downloader.infrastructure.db import SchedulerLeaseRow, TaskRow
+from ecmwf_downloader.interfaces.http.app import create_app
 
 @pytest.fixture
 def container(tmp_path):
@@ -69,3 +71,20 @@ def test_tasks_expiring_after_start_are_recovered_without_resubmission(container
     assert scheduler.start()
     try: wait_until(lambda:container.tasks.get(task.id).status==TaskStatus.SUBMISSION_UNKNOWN)
     finally: scheduler.stop()
+
+
+def test_desktop_web_recovers_scheduler_after_previous_lease_expires(container):
+    name = RequestScheduler.LEASE_NAME
+    assert container.lease_repository.acquire(name, 'previous-desktop')
+
+    with TestClient(create_app(container, retry_worker_start=True)) as client:
+        health = client.get('/api/v1/health').json()
+        assert health['status'] == 'ok'
+        assert health['scheduler_running'] is False
+        with container.database.session(immediate=True) as session:
+            lease = session.get(SchedulerLeaseRow, name)
+            lease.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        wait_until(lambda: client.get('/api/v1/health').json()['scheduler_running'])
+
+    assert container.lease_repository.acquire(name, 'next-desktop')
+    container.lease_repository.release(name, 'next-desktop')

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import datetime
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import AsyncIterator, Optional
 
@@ -52,19 +52,40 @@ def _task_json(task):
     return task.model_dump(mode="json") if task is not None else None
 
 
-def create_app(container: Optional[AppContainer] = None, *, with_worker: bool = True) -> FastAPI:
+async def _retry_worker_start(scheduler: RequestScheduler) -> None:
+    while True:
+        await asyncio.sleep(1)
+        if scheduler.start():
+            return
+
+
+def create_app(
+    container: Optional[AppContainer] = None,
+    *,
+    with_worker: bool = True,
+    retry_worker_start: bool = False,
+) -> FastAPI:
     app_container = container or AppContainer()
     scheduler = RequestScheduler(app_container) if with_worker else None
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        retry = None
         if scheduler is not None:
-            scheduler.start()
+            started = scheduler.start()
+            if retry_worker_start and not started:
+                retry = asyncio.create_task(_retry_worker_start(scheduler))
         try:
             yield
         finally:
-            if scheduler is not None:
-                scheduler.stop()
+            try:
+                if retry is not None:
+                    retry.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await retry
+            finally:
+                if scheduler is not None:
+                    scheduler.stop()
 
     app = FastAPI(
         title="ECMWF Downloader API",

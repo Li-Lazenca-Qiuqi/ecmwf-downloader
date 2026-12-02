@@ -12,6 +12,7 @@
 - config/：非敏感 app.yaml 与独立 secrets.yaml，不得输出凭据。
 - data/：SQLite 和既有用户文件；新流程不创建下载文件。
 - frontend/：React + TypeScript + Vite。
+- desktop/ 复用 Web 管理台，在当前 Windows 项目目录打包桌面应用。
 - src/ecmwf_downloader/domain/：字段、状态、请求与结果资产模型。
 - application/：请求编译/拆分、账号/模板及提交监视调度器。
 - infrastructure/：SQLite、仓库、CDS 控制/结果元数据与 NCAR 目录/链接。
@@ -21,7 +22,8 @@
 
 ## 技术路线
 
-- CLI 直接调用应用服务；ecmwf web 通过 127.0.0.1 提供 Web、/api/v1、SSE。不引入非回环监听、多用户认证或本轮未要求的 Electron。
+- CLI 直接调用应用服务。ecmwf web 和 Windows 桌面后台均通过 127.0.0.1 提供 Web、/api/v1 和 SSE。
+- Windows 桌面版使用与 CLI 和 Web 相同的工作区、配置、凭据与 SQLite。可在任一入口保存，队列沿用单调度器租约，当前调度者退出后由仍运行的后台接管。
 - domain/schema.py、application/request_compiler.py 保存真实字段、分组、能力和指纹；Web 用 schema_revision + editor_values + request_payload 绑定预览/创建，CLI compile/schema-check 复用。字段分类完整不等于全部远端组合已验收。
 - network_proxy 为后端出站请求选择直连、系统代理或手动 HTTP(S) 代理，覆盖 CDS、NCAR 和 AI。设置页统一保存，网络测试通过 CDS 公开目录。旧 cds_proxy 配置在加载时迁移。
 - 官方 CDS 目录完整分页、缓存一小时，按名称/ID 搜索，无账号可查目录；字段、约束、costing、提交需要可用账号，不静默回退为固定 ERA5 字段。
@@ -60,6 +62,7 @@ CDS 提交页禁用繁忙账号，创建时复核。
 - TASK-33 记录按份数智能拆分和最大子请求规模。
 - TASK-29：两个 NCAR 目录和原文件链接；ARCO 本地导出取消。
 - TASK-10/11：关停、租约及迟到恢复；TASK-13/14/21：配置校验与保存、凭据异常、窄屏功能和滚动验证。
+- TASK-51 跟踪 Windows Electron 桌面应用与安装包。
 - decision-1 为 CLI + 本地 Web；decision-2 为无 Alembic 的启动建表。
 - doc-2 为历史验证，不能当当前实测；doc/note/cds_smoke_request.yaml 为有效请求附件。
 
