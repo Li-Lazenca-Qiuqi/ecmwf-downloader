@@ -3,11 +3,11 @@ id: doc-1
 title: Product
 type: specification
 created_date: '2026-10-25T08:18:00Z'
-updated_date: '2026-12-02T08:58:00Z'
+updated_date: '2026-12-03T15:22:00Z'
 ---
 # ECMWF Downloader 产品说明
 
-当前工作区定位：以 Windows 原生为主要运行环境、同时支持 Linux/WSL 的单用户 ECMWF/CDS 请求与结果链接管理工具，CLI 为主要入口，本地回环 HTTP 服务同源提供 API 和 Web，服务器通过 SSH 端口转发访问。当前正式版本为 1.1.0。
+当前工作区定位：以 Windows 原生为主要运行环境、同时支持 Linux/WSL 的单用户 ECMWF/CDS 请求与结果链接管理工具，CLI 为主要入口，本地回环 HTTP 服务同源提供 API 和 Web，服务器通过 SSH 端口转发访问。当前正式版本为 1.1.1。
 
 ## 核心流程与边界
 
@@ -88,7 +88,7 @@ requests 配置含 max_workers、poll_interval、max_retries、retry_delays；�
 
 ## Windows 桌面版
 
-Windows x64 提供安装程序和免安装 ZIP。桌面版使用与 CLI、Web 相同的工作区、配置、凭据和请求队列。通过「设置 → 应用更新」检查正式发布、下载并重启更新。选择自动更新后，应用在后台下载并校验更新包，下次启动确认版本仍可用时应用。新版启动失败时恢复旧版。隔离测试见 TASK-51、TASK-52。
+Windows x64 提供安装程序和免安装 ZIP，可选择程序目录，并从 Windows 设置卸载。桌面版、CLI 和 Web 默认共用 %LOCALAPPDATA%\ECMWF Downloader。配置、凭据、SQLite、桌面偏好、缓存和更新下载保存在这个根目录中。旧工作区可通过 ecmwf migrate-data 显式导入。安装、升级和卸载保留应用数据。通过「设置 → 应用更新」检查正式发布、下载并重启更新。选择自动更新后，应用在后台下载并校验更新包，下次启动确认版本仍可用时应用。新版启动失败时恢复旧版。隔离测试见 TASK-51、TASK-52。
 
 ## 存储与支持范围
 

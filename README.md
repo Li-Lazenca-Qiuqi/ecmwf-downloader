@@ -2,7 +2,7 @@
 
 **提交 ECMWF 数据请求、查看远端处理状态并取回结果链接。支持 Windows 本地运行和 Linux 服务器部署。**
 
-[![版本 v1.1.0](https://img.shields.io/badge/version-v1.1.0-blue)](https://github.com/Li-Lazenca-Qiuqi/ecmwf-downloader/releases/tag/v1.1.0)
+[![版本 v1.1.1](https://img.shields.io/badge/version-v1.1.1-blue)](https://github.com/Li-Lazenca-Qiuqi/ecmwf-downloader/releases/tag/v1.1.1)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)
 ![Windows / Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-64748b)
 

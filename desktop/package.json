@@ -1,7 +1,7 @@
 {
   "name": "ecmwf-downloader-desktop",
   "productName": "ECMWF Downloader",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "ECMWF Downloader desktop application",
   "private": true,
   "main": "main.cjs",

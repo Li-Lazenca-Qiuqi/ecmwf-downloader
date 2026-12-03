@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 2026-12-03 Windows 安装与数据目录修复
+
+1. [fix] Windows 安装向导支持选择程序目录并显示最终位置。选择父目录时自动创建 ECMWF Downloader，选中同名目录时直接使用。Windows 设置可卸载程序，卸载保留应用数据。
+2. [fix] Windows 桌面版、CLI 和 Web 默认共用 %LOCALAPPDATA%\ECMWF Downloader，设置、凭据、SQLite、桌面偏好和缓存集中保存。
+3. [fix] 提供旧工作区迁移命令，导入 SQLite 的已提交记录并保护现有目标数据。桌面升级兼容旧更新助手的启动回执。
+
 ## 1.1.0 2026-12-02 Windows 桌面版与应用更新
 
 1. [feat] 新增 Windows x64 桌面版，提供安装程序和免安装 ZIP。桌面版、CLI 与 Web 共享工作区配置、凭据和 SQLite 请求队列。
