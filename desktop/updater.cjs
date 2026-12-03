@@ -57,12 +57,13 @@ async function startupUpdate(cache, version) {
   const token = process.env.ECMWF_DESKTOP_UPDATE_ATTEMPT
   if (token !== job.token || version !== job.version) return { busy: true }
   return {
+    workspaceOverride: job.workspaceOverride,
     recordBackend: backendPid => writeJson(path.join(cache, 'boot.json'), { token, backendPid }),
     ready: () => writeJson(path.join(cache, 'ready.json'), { token, pid: process.pid }),
   }
 }
 
-function createUpdater({ version, workspace, executable, resources, cache, origin, session, onChange, quit, backendPid }) {
+function createUpdater({ version, workspace, workspaceOverride, executable, resources, cache, origin, session, onChange, quit, backendPid }) {
   const runtime = path.dirname(executable)
   const pendingPath = path.join(cache, 'pending.json')
   const resultPath = path.join(cache, 'result.json')
@@ -222,7 +223,7 @@ function createUpdater({ version, workspace, executable, resources, cache, origi
       await copyFile(path.join(resources, 'install-layout.ps1'), path.join(cache, 'install-layout.ps1'))
       token = randomUUID()
       await writeJson(jobPath, {
-        mode, executable, runtime, workspace, protectedPaths, currentVersion: version, token,
+        mode, executable, runtime, workspace, workspaceOverride, protectedPaths, currentVersion: version, token,
         version: pending.version, sha256: pending.sha256, size: pending.size, package: packagePath(pending),
         pid: process.pid, backendPid,
       })

@@ -1,8 +1,8 @@
 const { app, BrowserWindow, dialog, ipcMain, session, shell } = require('electron')
 const { spawn } = require('node:child_process')
 const { once } = require('node:events')
-const { statSync } = require('node:fs')
-const { mkdir, readFile, writeFile } = require('node:fs/promises')
+const { mkdirSync, statSync } = require('node:fs')
+const { mkdir, readFile } = require('node:fs/promises')
 const path = require('node:path')
 const readline = require('node:readline')
 const { setTimeout: delay } = require('node:timers/promises')
@@ -16,19 +16,17 @@ let backendClosed
 let stopping = false
 let updater
 
-const profile = process.env.ECMWF_DESKTOP_USER_DATA
-if (profile) app.setPath('userData', path.resolve(profile))
+const localAppData = process.env.LOCALAPPDATA || path.join(app.getPath('home'), 'AppData', 'Local')
+const defaultWorkspace = path.resolve(localAppData, 'ECMWF Downloader')
+const profileOverride = process.env.ECMWF_DESKTOP_USER_DATA
+const profile = profileOverride ? path.resolve(profileOverride) : path.join(defaultWorkspace, 'desktop')
+// 更新助手从不同的目录重新启动应用，沿用本次解析出的绝对路径。
+if (profileOverride) process.env.ECMWF_DESKTOP_USER_DATA = profile
+mkdirSync(profile, { recursive: true })
+app.setPath('userData', profile)
+app.setPath('sessionData', profile)
 
-function findProjectWorkspace(start) {
-  for (let directory = start; ; directory = path.dirname(directory)) {
-    const entry = path.join(directory, 'desktop', 'backend.py')
-    if (statSync(entry, { throwIfNoEntry: false })?.isFile()) return directory
-    if (path.dirname(directory) === directory) return undefined
-  }
-}
-
-async function getWorkspace() {
-  const configured = process.env.ECMWF_WORKSPACE_DIR
+async function getWorkspace(configured) {
   if (configured) {
     const directory = path.resolve(configured)
     if (!statSync(directory, { throwIfNoEntry: false })?.isDirectory()) {
@@ -37,42 +35,33 @@ async function getWorkspace() {
     return directory
   }
 
-  const executableDirectory = app.isPackaged ? path.dirname(process.execPath) : __dirname
-  const project = findProjectWorkspace(executableDirectory)
-  if (project) return project
-
-  const preference = path.join(app.getPath('userData'), 'workspace-path.txt')
-  const saved = await readFile(preference, 'utf8').catch(error => {
-    if (error.code === 'ENOENT') return ''
-    throw error
-  })
-  const previous = saved.trim()
-  if (path.isAbsolute(previous) && statSync(previous, { throwIfNoEntry: false })?.isDirectory()) {
-    return previous
-  }
-
-  const selection = await dialog.showOpenDialog({
-    title: '选择 ECMWF Downloader 工作区',
-    properties: ['openDirectory'],
-    defaultPath: process.cwd(),
-    buttonLabel: '使用这个工作区',
-  })
-  if (selection.canceled) return undefined
-
-  const workspace = selection.filePaths[0]
-  await mkdir(path.dirname(preference), { recursive: true })
-  await writeFile(preference, workspace, 'utf8')
-  return workspace
+  await mkdir(defaultWorkspace, { recursive: true })
+  return defaultWorkspace
 }
 
-function startBackend(workspace) {
+async function verifyLegacyUpdateData(previous, workspace) {
+  if (!path.relative(previous, workspace) || !statSync(path.join(previous, 'config', 'app.yaml'), { throwIfNoEntry: false })) return
+  const config = path.join(workspace, 'config')
+  const record = await readFile(path.join(config, 'migration.json'), 'utf8').then(JSON.parse).catch(() => null)
+  if (typeof record?.source !== 'string' || path.relative(previous, record.source) ||
+      !statSync(path.join(config, 'app.yaml'), { throwIfNoEntry: false })) {
+    throw new Error('请先将旧工作区导入应用数据目录，再更新桌面版。')
+  }
+}
+
+function startBackend(workspace, explicitWorkspace) {
   const executable = app.isPackaged
     ? path.join(process.resourcesPath, 'backend', 'ecmwf-backend.exe')
     : path.resolve(__dirname, '..', '.venv', 'Scripts', 'python.exe')
   const args = app.isPackaged ? [] : [path.join(__dirname, 'backend.py')]
+  const launchDirectory = app.isPackaged ? path.dirname(process.execPath) : path.resolve(__dirname, '..')
+  const env = { ...process.env }
+  if (explicitWorkspace) env.ECMWF_WORKSPACE_DIR = workspace
+  else delete env.ECMWF_WORKSPACE_DIR
 
   return spawn(executable, args, {
-    cwd: workspace,
+    cwd: explicitWorkspace ? workspace : launchDirectory,
+    env,
     stdio: ['pipe', 'pipe', 'pipe'],
     windowsHide: true,
   })
@@ -86,6 +75,7 @@ async function waitForOrigin(child, closed) {
       once(lines, 'line', { signal: timeout }),
       closed.then(() => { throw new Error('本地服务在启动时退出。') }),
     ])
+    if (line.startsWith('ECMWF_BACKEND_ERROR ')) throw new Error(line.slice('ECMWF_BACKEND_ERROR '.length))
     const port = Number(/^ECMWF_BACKEND_PORT (\d+)$/.exec(line)?.[1])
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       throw new Error('本地服务未返回有效端口。')
@@ -107,21 +97,29 @@ async function waitForOrigin(child, closed) {
 }
 
 async function openWindow() {
-  const workspace = await getWorkspace()
-  if (!workspace) {
-    app.quit()
-    return
-  }
+  const configured = process.env.ECMWF_WORKSPACE_DIR
+  const previousWorkspace = await getWorkspace(configured)
   if (stopping) return
 
   const updatesAvailable = app.isPackaged && process.platform === 'win32' && process.arch === 'x64'
-  const cache = updatesAvailable ? updateCache(app.getPath('userData'), process.execPath, workspace) : undefined
-  const update = cache ? await startupUpdate(cache, app.getVersion()) : {}
+  let update = {}
+  if (updatesAvailable) {
+    const version = app.getVersion()
+    update = await startupUpdate(updateCache(profile, process.execPath, previousWorkspace), version)
+    // 从旧版升级时，旧更新器仍在原位置等待启动回执。
+    if (!update.busy && !update.ready && !profileOverride && process.env.ECMWF_DESKTOP_UPDATE_ATTEMPT) {
+      const legacyProfile = path.join(app.getPath('appData'), app.getName())
+      update = await startupUpdate(updateCache(legacyProfile, process.execPath, previousWorkspace), version)
+    }
+  }
   if (update.busy) {
     app.quit()
     return
   }
-  backend = startBackend(workspace)
+  const explicitWorkspace = update.ready ? update.workspaceOverride : configured ? previousWorkspace : undefined
+  const workspace = update.ready ? await getWorkspace(explicitWorkspace) : previousWorkspace
+  if (update.ready && !explicitWorkspace) await verifyLegacyUpdateData(previousWorkspace, workspace)
+  backend = startBackend(workspace, explicitWorkspace)
   backendClosed = new Promise(resolve => backend.once('close', resolve))
   backend.on('error', () => {})
   backend.stdin.on('error', () => {})
@@ -136,7 +134,8 @@ async function openWindow() {
   if (updatesAvailable) {
     updater = createUpdater({
       version: app.getVersion(), workspace, executable: process.execPath, resources: process.resourcesPath,
-      cache, origin, session: session.fromPartition('ecmwf-updates'),
+      workspaceOverride: explicitWorkspace, cache: updateCache(profile, process.execPath, workspace),
+      origin, session: session.fromPartition('ecmwf-updates'),
       backendPid: backend.pid, quit: () => app.quit(),
       onChange: value => {
         if (window && !window.isDestroyed()) window.webContents.send('update:changed', value)
@@ -236,7 +235,7 @@ if (!app.requestSingleInstanceLock()) {
     if (stopping) return
     const detail = error.name === 'AbortError' ? '等待本地服务启动超时。' : error.message
     if (!process.env.ECMWF_DESKTOP_UPDATE_ATTEMPT) {
-      dialog.showErrorBox('ECMWF Downloader', `${detail}\n请检查工作区目录并重新打开应用。`)
+      dialog.showErrorBox('ECMWF Downloader', `${detail}\n请检查应用数据目录并重新打开应用。`)
     }
     app.quit()
   })

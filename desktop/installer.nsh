@@ -124,6 +124,14 @@
       MessageBox MB_ICONEXCLAMATION|MB_OK "请选择一个有效的绝对路径。"
       Abort
     ${EndIf}
+    ReadEnvStr $0 "LOCALAPPDATA"
+    ${If} $0 == ""
+      StrCpy $0 "$LocalAppData"
+    ${EndIf}
+    ${If} $DirectoryDestination == "$0\${PRODUCT_NAME}"
+      MessageBox MB_ICONEXCLAMATION|MB_OK "该目录用于保存设置和数据库。请选择其他程序目录。"
+      Abort
+    ${EndIf}
     ${If} $RegisteredDirectory != ""
     ${AndIf} $DirectoryDestination != $RegisteredDirectory
       StrLen $1 $RegisteredDirectory

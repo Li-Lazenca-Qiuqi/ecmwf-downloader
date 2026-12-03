@@ -8,11 +8,17 @@ from threading import Thread
 import uvicorn
 
 from ecmwf_downloader.application.container import AppContainer
+from ecmwf_downloader.config import SettingsError, SettingsIOError
+from ecmwf_downloader.infrastructure.secrets import SecretStoreError
 from ecmwf_downloader.interfaces.http.app import create_app
 
 
 def main() -> None:
-    container = AppContainer()
+    try:
+        container = AppContainer()
+    except (SettingsError, SettingsIOError, SecretStoreError) as error:
+        print(f"ECMWF_BACKEND_ERROR {error}", flush=True)
+        raise SystemExit(2) from None
     server = uvicorn.Server(uvicorn.Config(
         create_app(container, retry_worker_start=True),
         loop="asyncio",

@@ -13,12 +13,53 @@ from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, ValidationError,
 from ecmwf_downloader.infrastructure.yaml_file import atomic_write_yaml, file_write_lock
 
 
+DATA_MIGRATION_FILE = "migration.json"
+PENDING_DATA_MIGRATION_FILE = "migration-pending.json"
+
+
 class SettingsError(ValueError):
     pass
 
 
 class SettingsIOError(RuntimeError):
     pass
+
+
+def application_data_dir() -> Path:
+    """为同一 Windows 用户的桌面端和 CLI 选择同一数据根目录。"""
+    if configured := os.environ.get("ECMWF_WORKSPACE_DIR"):
+        directory = Path(configured).resolve()
+        if not directory.is_dir():
+            raise SettingsError("ECMWF_WORKSPACE_DIR 指定的目录不存在。")
+        return directory
+    if os.name == "nt":
+        local = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+        return (Path(local) / "ECMWF Downloader").resolve()
+    return Path.cwd()
+
+
+def require_legacy_import_before_initializing(data_dir: Path, config_path: Path) -> None:
+    if os.name != "nt" or os.environ.get("ECMWF_WORKSPACE_DIR") or config_path.exists():
+        return
+    roaming = os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming"
+    profile = os.environ.get("ECMWF_DESKTOP_USER_DATA") or Path(roaming) / "ECMWF Downloader"
+    preference = Path(profile) / "workspace-path.txt"
+    invocation_dir = Path.cwd()
+    candidates = [invocation_dir]
+    candidates.extend(parent for parent in invocation_dir.parents if (parent / "desktop" / "backend.py").is_file())
+    try:
+        saved = Path(preference.read_text(encoding="utf-8").strip())
+    except FileNotFoundError:
+        pass
+    except (OSError, UnicodeError):
+        raise SettingsIOError("无法读取旧版工作区记录，请检查文件权限和格式。") from None
+    else:
+        if saved.is_absolute():
+            candidates.append(saved)
+    for candidate in candidates:
+        if candidate.resolve() != data_dir and (candidate / "config" / "app.yaml").is_file():
+            raise SettingsError("发现旧工作区。请关闭旧版后，从源码 CLI 运行 "
+                                f'ecmwf migrate-data --from "{candidate}"，再启动新版。')
 
 
 def service_url(value: str) -> str:
@@ -222,9 +263,9 @@ def parse_app_config(content: bytes) -> dict[str, Any]:
     return data
 
 
-def validate_app_config(data: dict[str, Any]) -> AppSettings:
+def validate_app_config(data: dict[str, Any], *, base_dir: Path | None = None) -> AppSettings:
     try:
-        return AppSettings.model_validate(data).resolve_relative_paths()
+        return AppSettings.model_validate(data).resolve_relative_paths(base_dir)
     except ValidationError as error:
         if any(item['loc'][0:1] == ('desktop',) for item in error.errors(include_input=False)):
             raise SettingsError('桌面自动更新设置必须是布尔值。') from None
@@ -236,17 +277,25 @@ def validate_app_config(data: dict[str, Any]) -> AppSettings:
 def load_settings(
     config_dir: Path = Path("config"),
     config_path: Optional[Path] = None,
+    *,
+    base_dir: Path | None = None,
 ) -> AppSettings:
     """加载设置，缺失时原子创建默认配置。"""
 
     path = config_path or config_dir / "app.yaml"
-    if not path.exists():
+    pending = path.with_name(PENDING_DATA_MIGRATION_FILE)
+    # 迁移先写标记再创建配置，最后移除标记。按这个顺序读取可避免把中断迁移当成正常配置。
+    if not path.exists() or pending.exists():
         try:
             with file_write_lock(path):
+                if pending.exists():
+                    raise SettingsError("旧数据还未导入完成。请用原来源目录重新运行 migrate-data。")
                 if not path.exists():
+                    if path.with_name(DATA_MIGRATION_FILE).exists():
+                        raise SettingsError("应用数据已导入，但设置文件缺失。请先恢复 app.yaml。")
                     atomic_write_yaml(path, {**DEFAULT_APP_CONFIG, 'config_dir': str(config_dir)})
         except OSError:
             raise SettingsIOError("无法创建应用配置，请检查权限与磁盘空间。") from None
     data = read_app_config(path)
     data.setdefault('config_dir', str(config_dir))
-    return validate_app_config(data)
+    return validate_app_config(data, base_dir=base_dir)

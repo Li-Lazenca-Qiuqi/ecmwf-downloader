@@ -16,6 +16,23 @@ class SecretStoreError(RuntimeError):
     pass
 
 
+def parse_secrets(content: bytes) -> dict[str, Any]:
+    try:
+        data = yaml.safe_load(content.decode("utf-8")) or {}
+    except (UnicodeError, yaml.YAMLError):
+        raise SecretStoreError("无法读取凭据文件，请检查格式和权限。") from None
+    if not isinstance(data, dict):
+        raise SecretStoreError("凭据文件必须是 YAML 对象。")
+    data.setdefault("version", 1)
+    data.setdefault("accounts", [])
+    data.setdefault("ai", {})
+    if not isinstance(data["accounts"], list) or not all(isinstance(account, dict) for account in data["accounts"]):
+        raise SecretStoreError("凭据中的账号需要保存为对象列表。")
+    if not isinstance(data["ai"], dict):
+        raise SecretStoreError("AI 凭据需要保存为 YAML 对象。")
+    return data
+
+
 class SecretStore:
     """Store CDS and AI credentials in a separate 0600 YAML file.
 
@@ -46,18 +63,12 @@ class SecretStore:
 
     def _read_unlocked(self) -> dict[str, Any]:
         try:
-            with self.path.open("r", encoding="utf-8") as handle:
-                data = yaml.safe_load(handle) or {}
+            content = self.path.read_bytes()
         except FileNotFoundError:
-            data = {"version": 1, "accounts": [], "ai": {}}
-        except (OSError, UnicodeError, yaml.YAMLError):
+            content = b""
+        except OSError:
             raise SecretStoreError("无法读取凭据文件，请检查格式和权限。") from None
-        if not isinstance(data, dict):
-            raise SecretStoreError("凭据文件必须是 YAML 对象。")
-        data.setdefault("version", 1)
-        data.setdefault("accounts", [])
-        data.setdefault("ai", {})
-        return data
+        return parse_secrets(content)
 
     def _atomic_write(self, data: dict[str, Any]) -> None:
         try:

@@ -14,7 +14,9 @@ npm run package
 
 发布正式版本时，把同版本的 `ECMWF-Downloader-Setup-<version>-x64.exe` 和 `ECMWF-Downloader-Portable-<version>-x64.zip` 附加到 GitHub Release。客户端会校验 GitHub 提供的 SHA-256 和文件大小。当前已使用的旧程序需要先替换为带有「应用更新」的构建。
 
-项目内的桌面应用自动使用项目根目录，和从该目录启动的 CLI、Web 一样读取 `config/app.yaml`、所配置的凭据目录和 SQLite。应用放在其他位置时，首次启动选择工作区，之后会记住所选目录。可用 `ECMWF_WORKSPACE_DIR` 指定已经存在的工作区目录。
+Windows 桌面版、CLI 和 Web 默认使用当前用户的 `%LOCALAPPDATA%\ECMWF Downloader`。应用设置和凭据位于 `config`，请求 SQLite 位于 `data`，Electron 的界面偏好、缓存和更新下载位于 `desktop`。安装向导中的程序目录可以独立选择。可用 `ECMWF_WORKSPACE_DIR` 指定已存在的数据根目录，用于隔离测试。
+
+首次使用新版前，先关闭旧桌面版、CLI 工作进程和 Web 服务。如果旧数据保存在项目里，从该项目目录运行 `ecmwf migrate-data --from .`，之后再启动新版。命令通过 SQLite 备份导入已提交的记录，源文件可以用于核对和回退。已有的目标设置、凭据或数据库需要先核对，迁移不会覆盖它们。
 
 桌面版和 Web 同时运行时，数据库和配置文件共同保存，队列租约保证只有一个后台负责调度。当前调度者退出后，仍运行的后台会接管队列。在一个入口保存设置后，另一个已启动的进程重启时会读取最新配置。
 

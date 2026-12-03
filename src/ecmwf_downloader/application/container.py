@@ -16,9 +16,11 @@ from ecmwf_downloader.config import (
     PublicAISettings,
     SettingsError,
     SettingsIOError,
+    application_data_dir,
     load_settings,
     parse_app_config,
     reasoning_effort_for_model,
+    require_legacy_import_before_initializing,
     validate_app_config,
 )
 from ecmwf_downloader.infrastructure.db import Database
@@ -33,11 +35,19 @@ from ecmwf_downloader.infrastructure.yaml_file import atomic_write_bytes, atomic
 
 
 class AppContainer:
-    def __init__(self, settings: AppSettings | None = None, *, config_path: Path | None = None):
+    def __init__(
+        self, settings: AppSettings | None = None, *,
+        config_path: Path | None = None, database_path: Path | None = None,
+    ):
+        self.base_dir = application_data_dir() if settings is None and config_path is None else Path.cwd()
         if settings is None:
-            config_path = config_path or Path("config/app.yaml")
-            settings = load_settings(config_dir=config_path.parent, config_path=config_path)
+            if config_path is None:
+                require_legacy_import_before_initializing(self.base_dir, self.base_dir / "config" / "app.yaml")
+            config_path = (config_path or self.base_dir / "config" / "app.yaml").resolve()
+            settings = load_settings(config_dir=config_path.parent, config_path=config_path, base_dir=self.base_dir)
         self.settings = settings.resolve_relative_paths()
+        if database_path is not None:
+            self.settings.database_path = database_path.resolve()
         self.config_path = (config_path or self.settings.config_dir / "app.yaml").resolve()
         self.settings.config_dir.mkdir(parents=True, exist_ok=True)
         self.database = Database(self.settings.database_path)
@@ -97,8 +107,8 @@ class AppContainer:
                             if 'reasoning_effort' in values['ai']:
                                 raise SettingsError('当前模型不支持该推理强度，请选择服务默认或其他档位。')
                             ai_config['reasoning_effort'] = 'default'
-                validate_app_config(data)
-                updated = validate_app_config(runtime)
+                validate_app_config(data, base_dir=self.base_dir)
+                updated = validate_app_config(runtime, base_dir=self.base_dir)
                 if values.get('ai', {}).get('enabled') or ai_key is not None:
                     stored_ai = self.secrets.ai_config()
                     enabled = updated.ai.get('enabled', stored_ai.get('enabled', False))

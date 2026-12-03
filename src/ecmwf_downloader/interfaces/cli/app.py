@@ -13,8 +13,9 @@ import yaml
 
 from ecmwf_downloader import __version__
 from ecmwf_downloader.application.container import AppContainer
+from ecmwf_downloader.application.data_migration import migrate_application_data
 from ecmwf_downloader.application.worker import RequestScheduler
-from ecmwf_downloader.config import SettingsError, SettingsIOError, load_settings, public_ai_settings, service_url
+from ecmwf_downloader.config import SettingsError, SettingsIOError, application_data_dir, public_ai_settings, service_url
 from ecmwf_downloader.infrastructure.secrets import SecretStoreError
 from ecmwf_downloader.domain.models import AccountStatus, SplitStrategy, TaskStatus
 from ecmwf_downloader.interfaces.http.app import create_app
@@ -58,18 +59,20 @@ def _ctx_container(ctx: typer.Context) -> AppContainer:
 @app.callback()
 def main(
     ctx: typer.Context,
-    config_dir: Path = typer.Option(Path("config"), "--config-dir", help="配置目录"),
+    config_dir: Optional[Path] = typer.Option(None, "--config-dir", help="覆盖应用配置目录"),
     database: Optional[Path] = typer.Option(None, "--database", help="覆盖 SQLite 路径"),
     version: bool = typer.Option(False, "--version", is_flag=True, help="显示版本"),
 ):
     if version:
         typer.echo(__version__)
         raise typer.Exit()
+    if ctx.invoked_subcommand == "migrate-data":
+        return
     try:
-        settings = load_settings(config_dir)
-        if database:
-            settings.database_path = database
-        ctx.obj = AppContainer(settings, config_path=(config_dir / "app.yaml").resolve())
+        ctx.obj = AppContainer(
+            config_path=config_dir / "app.yaml" if config_dir is not None else None,
+            database_path=database,
+        )
     except (SettingsError, SettingsIOError, SecretStoreError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(code=2) from None
@@ -91,6 +94,18 @@ def web(
         raise typer.BadParameter("首版 Web 只允许监听本机回环地址")
     web_app = create_app(container, with_worker=not no_worker, retry_worker_start=True)
     uvicorn.run(web_app, host=host, port=port, reload=reload)
+
+
+@app.command("migrate-data")
+def migrate_data(source: Path = typer.Option(..., "--from", exists=True, file_okay=False, help="旧工作区目录")):
+    """一次性将旧工作区导入应用数据目录。"""
+    try:
+        destination = application_data_dir()
+        migrate_application_data(source, destination)
+    except (SettingsError, SettingsIOError, SecretStoreError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from None
+    typer.echo(f"应用数据已导入 {destination}")
 
 
 @app.command()
