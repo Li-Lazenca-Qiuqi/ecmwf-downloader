@@ -219,6 +219,7 @@ function createUpdater({ version, workspace, executable, resources, cache, origi
       if (inside(runtimePath, await realpath(cache))) throw new Error('更新缓存位于程序目录内。')
       const helper = path.join(cache, 'update-install.ps1')
       await copyFile(path.join(resources, 'update-install.ps1'), helper)
+      await copyFile(path.join(resources, 'install-layout.ps1'), path.join(cache, 'install-layout.ps1'))
       token = randomUUID()
       await writeJson(jobPath, {
         mode, executable, runtime, workspace, protectedPaths, currentVersion: version, token,

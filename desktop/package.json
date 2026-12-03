@@ -30,6 +30,10 @@
       {
         "from": "update-install.ps1",
         "to": "update-install.ps1"
+      },
+      {
+        "from": "install-layout.ps1",
+        "to": "install-layout.ps1"
       }
     ],
     "win": {
@@ -42,8 +46,10 @@
       ]
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
+      "allowElevation": false,
+      "include": "installer.nsh",
       "packElevateHelper": false,
       "runAfterFinish": false,
       "artifactName": "ECMWF-Downloader-Setup-${version}-${arch}.${ext}"

@@ -15,9 +15,40 @@ async function listFiles(root, prefix = '') {
   return files
 }
 
+function uninstallCommands(files) {
+  const root = { files: [], children: new Map() }
+  for (const file of files) {
+    const parts = file.split('/')
+    const name = parts.pop()
+    let directory = root
+    for (const part of parts) {
+      if (!directory.children.has(part)) directory.children.set(part, { files: [], children: new Map() })
+      directory = directory.children.get(part)
+    }
+    directory.files.push(name)
+  }
+
+  function remove(directory, location) {
+    return [
+      `System::Call 'kernel32::GetFileAttributesW(w "${location}") i.r0'`,
+      '${If} $0 != -1',
+      'IntOp $0 $0 & 0x400',
+      '${If} $0 != 0',
+      'Call un.RemovePayloadFailed',
+      '${EndIf}',
+      ...directory.files.map(file => `!insertmacro RemovePayloadFile "${location}\\${file.replaceAll('$', '$$')}"`),
+      ...[...directory.children].flatMap(([name, child]) => remove(child, `${location}\\${name.replaceAll('$', '$$')}`)),
+      `RMDir "${location}"`,
+      '${EndIf}',
+    ]
+  }
+  return `${remove(root, '$INSTDIR').join('\n')}\n`
+}
+
 module.exports = async ({ appOutDir, packager }) => {
   const manifest = 'resources/update-layout.json'
   const files = (await listFiles(appOutDir)).filter(file => file !== manifest)
   const installerGuid = packager.config.nsis?.guid || UUID.v5(packager.appInfo.id, NSIS_NAMESPACE)
   await writeFile(path.join(appOutDir, manifest), JSON.stringify({ version: packager.appInfo.version, installerGuid, files }))
+  await writeFile(path.join(packager.info.buildResourcesDir, 'uninstall-payload.nsh'), uninstallCommands(files))
 }
