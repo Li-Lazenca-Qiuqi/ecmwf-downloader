@@ -2,7 +2,7 @@
 
 ## 项目背景
 
-面向 Windows 原生与 Linux/WSL（Windows 原生优先） 的单用户 ECMWF/CDS 请求与结果链接管理工具，以 CLI 为主要入口，FastAPI 后台同源提供 React/Vite 管理台和 API。Linux 服务器经 SSH 端口转发访问，服务只需回环监听。当前版本为 1.1.1，使用 Python 3.11+。Windows 原生和 Linux/WSL 已做定向验证，Windows 重启恢复使用模拟远端。
+面向 Windows 原生与 Linux/WSL（Windows 原生优先） 的单用户 ECMWF/CDS 请求与结果链接管理工具，以 CLI 为主要入口，FastAPI 后台同源提供 React/Vite 管理台和 API。Linux 服务器经 SSH 端口转发访问，服务只需回环监听。当前版本为 1.1.2，使用 Python 3.11+。Windows 原生和 Linux/WSL 已做定向验证，Windows 重启恢复使用模拟远端。
 
 按用户批准并在 TASK-32 实施的流程，软件只提交请求、监视远端状态并返回结果链接，科学数据传输交给专业下载器。不得重新引入本地下载、ARCO NetCDF 导出、输出目录浏览、覆盖或传输进度，除非用户明确改变需求。
 
