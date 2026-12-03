@@ -7,6 +7,7 @@ const path = require('node:path')
 const readline = require('node:readline')
 const { setTimeout: delay } = require('node:timers/promises')
 const { createUpdater, startupUpdate, updateCache } = require('./updater.cjs')
+const { trustedAssetUrl } = require('./update-release.cjs')
 
 const STARTUP_TIMEOUT_MS = 30_000
 
@@ -132,10 +133,13 @@ async function openWindow() {
   if (stopping) return
 
   if (updatesAvailable) {
+    const updateSession = session.fromPartition('ecmwf-updates')
+    // Electron 的 fetch 响应可能没有最终 URL。在专用会话中逐次检查请求及重定向地址。
+    updateSession.webRequest.onBeforeRequest(({ url }, callback) => callback({ cancel: !trustedAssetUrl(url) }))
     updater = createUpdater({
       version: app.getVersion(), workspace, executable: process.execPath, resources: process.resourcesPath,
       workspaceOverride: explicitWorkspace, cache: updateCache(profile, process.execPath, workspace),
-      origin, session: session.fromPartition('ecmwf-updates'),
+      origin, session: updateSession,
       backendPid: backend.pid, quit: () => app.quit(),
       onChange: value => {
         if (window && !window.isDestroyed()) window.webContents.send('update:changed', value)

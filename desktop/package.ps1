@@ -46,3 +46,4 @@ try {
 } finally {
     if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) }
 }
+node (Join-Path $PSScriptRoot 'write-update-manifest.cjs') $output $version
