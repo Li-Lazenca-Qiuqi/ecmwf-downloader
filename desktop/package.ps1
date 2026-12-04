@@ -10,16 +10,16 @@ if (-not $IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitec
 $project = Split-Path -Parent $PSScriptRoot
 $frontend = Join-Path $project 'frontend'
 $build = Join-Path $PSScriptRoot 'build'
-$web = Join-Path $build 'web'
+$web = Join-Path $project 'src/ecmwf_downloader/web/static'
 $backend = Join-Path $build 'backend'
 $entry = Join-Path $PSScriptRoot 'backend.py'
 $output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $version = (Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'package.json') | ConvertFrom-Json).version
 
 npm --prefix $frontend ci --no-audit --no-fund
-npm --prefix $frontend run build -- --outDir $web
+npm --prefix $frontend run build
 
-# 只将构建的静态页面注入后端包，配置和数据库由应用首次启动时创建。
+# 把 Web 入口使用的同一份静态文件打进桌面后端包。
 uv run --project $project --locked --python 3.12 --extra ai --with 'pyinstaller==6.22.3' pyinstaller `
     --noconfirm --onedir --noupx --name ecmwf-backend `
     --specpath $build --workpath (Join-Path $build 'pyinstaller') --distpath $backend `
