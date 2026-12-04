@@ -350,10 +350,6 @@ fieldset > label + label { margin-top: 20px; }
 .selected-value:focus-visible { outline: 2px solid var(--blue); }
 
 .request-builder-page { --blue: #2563eb; --line: #e0e7f0; padding-top: 22px; }
-body:has(.request-builder-page) .app-header { padding-block: 7px; gap: 36px; }
-body:has(.request-builder-page) .nav-link { padding: 8px 6px; margin-right: 18px; border-radius: 0; font-size: 13px; border-bottom: 2px solid transparent; }
-body:has(.request-builder-page) .nav-link svg { display: none; }
-body:has(.request-builder-page) .nav-link.active { background: transparent; border-bottom-color: #2563eb; font-weight: 600; }
 .request-heading { display: grid; grid-template-columns: minmax(0, 1.92fr) minmax(320px, 1fr); gap: 22px; margin-bottom: 18px; align-items: end; }
 .request-heading h1 { font-size: 27px; font-weight: 700; letter-spacing: -.035em; }
 .request-heading p { font-size: 13px; margin-top: 6px; }
@@ -482,12 +478,12 @@ body:has(.request-builder-page) .nav-link.active { background: transparent; bord
 .size-priority { margin: 8px 0 0; color: #8b5c16; font-size: 12px; }
 .size-priority.high { color: var(--red); }
 @media (max-width: 1100px) { .request-builder-layout, .request-heading { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: 18px; } .time-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; } .output-fields { grid-template-columns: minmax(0, 1fr) 130px; gap: 12px; } .dataset-control-row { flex-wrap: wrap; } .dataset-input-anchor { flex-basis: 100%; } .dataset-actions { margin-left: auto; } }
-@media (max-width: 850px) { .request-builder-layout { grid-template-columns: minmax(0, 1fr); } .request-heading { grid-template-columns: minmax(0, 1fr) 190px; } .request-source-label { width: 190px; } .time-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } body:has(.request-builder-page) .app-header { gap: 18px; } }
+@media (max-width: 850px) { .request-builder-layout { grid-template-columns: minmax(0, 1fr); } .request-heading { grid-template-columns: minmax(0, 1fr) 190px; } .request-source-label { width: 190px; } .time-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 851px) {
   .request-assistance { position: sticky; top: 16px; max-height: calc(100dvh - 32px); grid-template-rows: minmax(0, 1fr); }
   .request-assistance-scroll { overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; }
 }
-@media (max-width: 620px) { .time-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .request-builder-page .request-form { padding: 16px; } .request-heading { grid-template-columns: minmax(0, 1fr); gap: 16px; } .request-source-label { width: 100%; } .output-fields, .form-field-grid { grid-template-columns: minmax(0, 1fr); } .request-builder-page .field-title .field-help[open] { position: static; flex-basis: 100%; } .request-builder-page .field-help .helper { position: static; width: 100%; } .choice-entry > .comma-option-input { width: min(300px, calc(100vw - 74px)); } .compact-option-popover { width: 260px; } .request-builder-page .form-actions { flex-wrap: wrap; } body:has(.request-builder-page) .nav-link { margin-right: 8px; } .catalogue-id { display: none; } }
+@media (max-width: 620px) { .time-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .request-builder-page .request-form { padding: 16px; } .request-heading { grid-template-columns: minmax(0, 1fr); gap: 16px; } .request-source-label { width: 100%; } .output-fields, .form-field-grid { grid-template-columns: minmax(0, 1fr); } .request-builder-page .field-title .field-help[open] { position: static; flex-basis: 100%; } .request-builder-page .field-help .helper { position: static; width: 100%; } .choice-entry > .comma-option-input { width: min(300px, calc(100vw - 74px)); } .compact-option-popover { width: 260px; } .request-builder-page .form-actions { flex-wrap: wrap; } .catalogue-id { display: none; } }
 @media (prefers-reduced-motion: reduce) { .size-track span { transition: none; } }
 .variable-option-picker > input[type="search"] { width: 100%; }
 .request-builder-page .variable-selected-values { height: auto; min-height: 42px; max-height: none; margin: 0 0 10px; padding: 8px; align-items: flex-start; align-content: flex-start; border: 1px solid #e0e7f0; border-radius: 6px; background: #fbfcff; overflow: visible; }
