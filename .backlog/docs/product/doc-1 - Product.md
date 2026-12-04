@@ -3,11 +3,11 @@ id: doc-1
 title: Product
 type: specification
 created_date: '2026-10-25T08:18:00Z'
-updated_date: '2026-12-03T17:26:00Z'
+updated_date: '2026-12-04T06:57:00Z'
 ---
 # ECMWF Downloader 产品说明
 
-当前工作区定位：以 Windows 原生为主要运行环境、同时支持 Linux/WSL 的单用户 ECMWF/CDS 请求与结果链接管理工具，CLI 为主要入口，本地回环 HTTP 服务同源提供 API 和 Web，服务器通过 SSH 端口转发访问。当前正式版本为 1.1.2。
+当前工作区定位：以 Windows 原生为主要运行环境、同时支持 Linux/WSL 的单用户 ECMWF/CDS 请求与结果链接管理工具，CLI 为主要入口，本地回环 HTTP 服务同源提供 API 和 Web，服务器通过 SSH 端口转发访问。当前正式版本为 1.1.3。
 
 ## 核心流程与边界
 
@@ -23,7 +23,7 @@ updated_date: '2026-12-03T17:26:00Z'
 - NCAR 一个原文件对应一个链接任务，不提供区域裁剪、格式转换或年月日拆分。
 - Google ARCO 本地读取 Zarr 并导出 NetCDF 的能力已移除，可提交来源不再包含 ARCO。raw 云文件或远端子集服务如需接入，须单独明确真实接口，不能用 Zarr 根地址冒充所选子集文件。
 
-管理台四个页面与顶部导航的内容区域共用同一居中宽度。按可用视口宽度的 94% 伸缩，上限为 1360px。保留稳定的滚动条空间，避免切换页面时内容宽度跳动。
+管理台四个页面与顶部导航的内容区域共用同一居中宽度。按可用视口宽度的 94% 伸缩，上限为 1360px。保留稳定的滚动条空间，避免切换页面时内容宽度跳动。四页同时共用顶部导航的高度和窄屏换行规则。
 
 ## 请求编辑
 
@@ -88,7 +88,7 @@ requests 配置含 max_workers、poll_interval、max_retries、retry_delays；�
 
 ## Windows 桌面版
 
-Windows x64 提供安装程序和免安装 ZIP，可选择程序目录，并从 Windows 设置卸载。桌面版、CLI 和 Web 默认共用 %LOCALAPPDATA%\ECMWF Downloader。配置、凭据、SQLite、桌面偏好、缓存和更新下载保存在这个根目录中。旧工作区可通过 ecmwf migrate-data 显式导入。安装、升级和卸载保留应用数据。通过「设置 → 应用更新」读取 GitHub 最新正式发布的更新清单，并按清单里的地址、大小和 SHA-256 下载和校验更新包。选择自动更新后，应用在后台下载并校验更新包，下次启动确认版本仍可用时应用。新版启动失败时恢复旧版。隔离测试见 TASK-51、TASK-52。
+Windows x64 提供安装程序和免安装 ZIP，可选择程序目录，并从 Windows 设置卸载。Windows 桌面打包与 Web 使用同一次 Vite 构建生成的静态文件。桌面版、CLI 和 Web 默认共用 %LOCALAPPDATA%\ECMWF Downloader。配置、凭据、SQLite、桌面偏好、缓存和更新下载保存在这个根目录中。旧工作区可通过 ecmwf migrate-data 显式导入。安装、升级和卸载保留应用数据。通过「设置 → 应用更新」读取 GitHub 最新正式发布的更新清单，并按清单里的地址、大小和 SHA-256 下载和校验更新包。选择自动更新后，应用在后台下载并校验更新包，下次启动确认版本仍可用时应用。新版启动失败时恢复旧版。隔离测试见 TASK-51、TASK-52。
 
 ## 存储与支持范围
 
